@@ -102,3 +102,27 @@ AI wrote all the code and tests in this section. The details are AI's choices, a
   - A refund does not cancel the subscription.
 - **Why:** money must not be given back twice, and every refund needs a name and a time next to it.
 - **We decided:** Member 4 confirmed full refunds only. Partial refunds are not needed.
+
+## Subscription reports (Member 4)
+
+AI wrote all the code and tests in this section. The details are AI's choices, and Member 4 can still change them.
+
+### 1 January 2027: sample subscriptions until the billing module is ready
+
+- **AI chose:** two interfaces, as for payments. `SubscriptionRecords` reads subscriptions and plans, and `SubscriptionActions` asks billing to cancel one. `SampleSubscriptions` answers both for now. No `Subscription` or `Plan` table was created.
+- **Why:** Member 3 owns plans and subscriptions.
+- **Also changed:** the dashboard's active subscribers now come from the same sample subscriptions, so both pages show the same number.
+
+### 1 January 2027: numbers for each plan and status
+
+- **AI chose:** one entry for each plan with all five statuses from the module guide, showing 0 where there are none. The sample has two plans, Premium and Family, because it assumes free users have no subscription record. The team still has to agree on that.
+- **Why:** the page always gets the same shape. If free users had an `ACTIVE` subscription, they would be counted as active subscribers on the dashboard.
+
+### 1 January 2027: cancelling a subscription
+
+- **AI chose:**
+  - An admin can cancel a subscription that is `ACTIVE` or `PAST_DUE`.
+  - It becomes `CANCELLED` at once and does not renew. The user keeps it until the renewal date, and then it becomes `EXPIRED`.
+  - No money is given back. A refund is a separate action.
+  - The cancellation and its audit record are in one transaction.
+- **Why:** the module guide says a subscription is cancelled at the end of its period, and that the admin module must call billing instead of changing its tables.

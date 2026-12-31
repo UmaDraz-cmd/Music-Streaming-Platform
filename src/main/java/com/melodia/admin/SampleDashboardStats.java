@@ -7,14 +7,18 @@ import java.util.List;
 import org.springframework.stereotype.Component;
 
 import com.melodia.admin.dto.DailyPlays;
+import com.melodia.admin.dto.PlanStatusCount;
+import com.melodia.admin.dto.SubscriptionStatus;
 
 @Component
 public class SampleDashboardStats implements DashboardStats {
 
     private final PaymentRecords payments;
+    private final SubscriptionRecords subscriptions;
 
-    public SampleDashboardStats(PaymentRecords payments) {
+    public SampleDashboardStats(PaymentRecords payments, SubscriptionRecords subscriptions) {
         this.payments = payments;
+        this.subscriptions = subscriptions;
     }
 
     @Override
@@ -28,7 +32,10 @@ public class SampleDashboardStats implements DashboardStats {
     }
     @Override
      public long countActiveSubscribers(){
-        return 100;
+        return subscriptions.countByPlanAndStatus().stream()
+                .filter(group -> group.status() == SubscriptionStatus.ACTIVE)
+                .mapToLong(PlanStatusCount::count)
+                .sum();
     }
     
     @Override
