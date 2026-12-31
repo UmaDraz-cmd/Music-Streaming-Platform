@@ -1,8 +1,12 @@
 package com.melodia.admin;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
 
 import org.springframework.stereotype.Component;
+
+import com.melodia.admin.dto.DailyPlays;
 
 @Component
 public class SampleDashboardStats implements DashboardStats {
@@ -32,4 +36,10 @@ public class SampleDashboardStats implements DashboardStats {
         return 77;
     }
 
+    @Override
+    public List<DailyPlays> countPlaysPerDay(LocalDate from, LocalDate to) {
+        return from.datesUntil(to.plusDays(1))
+                .map(day -> new DailyPlays(day, 200 + day.getDayOfYear() * 37 % 150))
+                .toList();
+    }
 }

@@ -33,3 +33,14 @@ How we used AI in this project, and who made each decision.
 - **We decided:** to add it before building more admin features.
 - **Why:** without it, any signed-in user could see the dashboard numbers.
 - **Who wrote it:** AI wrote `SecurityConfig` and its tests, `AdminAccessTests`.
+
+### 31 December 2026: plays per day
+
+- **AI suggested:** counting days in Pakistan time, showing a day with no plays as 0, refusing dates in the wrong order, and allowing one year at most.
+- **We decided:** to follow the same design as the summary: controller, service, interface and sample data. The details above are AI's choices.
+- **Why:** the chart needs every day, and a very long date range would slow the app down.
+- **Who wrote it:** AI wrote the code and the tests. AI also changed `DashboardService` to use one shared clock in Pakistan time, so tests can set the date.
+
+### 31 December 2026: how we split the work
+
+- **We decided:** AI writes the code from now on. Member 4 makes the design decisions and learns how each part works and why.

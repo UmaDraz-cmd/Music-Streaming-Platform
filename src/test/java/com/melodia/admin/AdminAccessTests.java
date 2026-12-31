@@ -12,9 +12,10 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.melodia.common.config.SecurityConfig;
+import com.melodia.common.config.TimeConfig;
 
 @WebMvcTest(DashboardController.class)
-@Import({ SecurityConfig.class, DashboardService.class, SampleDashboardStats.class })
+@Import({ SecurityConfig.class, TimeConfig.class, DashboardService.class, SampleDashboardStats.class })
 class AdminAccessTests {
 
     private static final String SUMMARY = "/admin/api/stats/summary";
