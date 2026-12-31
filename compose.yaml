@@ -1,0 +1,9 @@
+services:
+  postgres:
+    image: 'postgres:18'
+    environment:
+      - 'POSTGRES_DB=melodia'
+      - 'POSTGRES_PASSWORD=secret'
+      - 'POSTGRES_USER=melodia'
+    ports:
+      - '5432'
