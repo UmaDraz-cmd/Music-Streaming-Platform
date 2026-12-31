@@ -44,3 +44,30 @@ How we used AI in this project, and who made each decision.
 ### 31 December 2026: how we split the work
 
 - **We decided:** AI writes the code from now on. Member 4 makes the design decisions and learns how each part works and why.
+
+## User management (Member 4)
+
+AI wrote all the code and tests in this section. Except where it says otherwise, the details are AI's choices, and Member 4 can still change them.
+
+### 31 December 2026: sample users until the account module is ready
+
+- **AI chose:** an interface, `UserDirectory`, with 40 made-up users kept in memory. No `User` or `Role` table was created.
+- **Why:** Member 3 owns users and roles. When that module is ready, one class is replaced and the rules stay the same.
+
+### 31 December 2026: rules for changing users
+
+- **AI chose:**
+  - Admins cannot change or delete their own account here.
+  - Only a suspended user can be deleted. The delete is permanent. Member 4 has been asked to confirm this and has not decided yet.
+  - A refused action returns 409 with the reason.
+- **Why:** an admin cannot lock themselves out by mistake, and a delete always takes two steps.
+
+### 31 December 2026: the audit log
+
+- **AI chose:** one `audit_log` table that records who, what, on whom and when. The change and its record are in one database transaction. The table has no link to the user table.
+- **Why:** there should never be a change without a record, or a record without a change. The history must also stay after a user is deleted.
+
+### 31 December 2026: paged lists and errors
+
+- **AI chose:** 20 users per page, 100 at most, sorted only by email, name or sign-up date. AI also added two small shared classes in `common`, `PageResponse` and `ApiError`.
+- **Why:** the module guide says lists must be paged and errors must have one common shape.
