@@ -1,9 +1,8 @@
 package com.melodia.admin;
 
 import java.security.Principal;
-import java.util.Set;
+import java.util.List;
 
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -29,8 +28,7 @@ import com.melodia.common.dto.PageResponse;
 @RequestMapping("/admin/api/users")
 public class UserManagementController {
 
-    private static final int MAX_PAGE_SIZE = 100;
-    private static final Set<String> SORT_FIELDS = Set.of("email", "displayName", "createdAt");
+    private static final List<String> SORT_FIELDS = List.of("email", "displayName", "createdAt");
 
     private final UserManagementService service;
 
@@ -45,7 +43,8 @@ public class UserManagementController {
             @RequestParam(required = false) Boolean enabled,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         String text = search == null || search.isBlank() ? null : search.strip();
-        return PageResponse.from(service.findUsers(new UserFilter(text, role, enabled), checked(pageable)));
+        return PageResponse.from(service.findUsers(new UserFilter(text, role, enabled),
+                ListRequests.checked(pageable, SORT_FIELDS)));
     }
 
     @GetMapping("/{id}")
@@ -65,19 +64,5 @@ public class UserManagementController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteUser(@PathVariable long id, Principal admin) {
         service.deleteUser(id, admin.getName());
-    }
-
-    /** Refuses huge pages and unknown sort fields. Sorting by id last keeps equal rows in a steady order. */
-    private static Pageable checked(Pageable pageable) {
-        if (pageable.getPageSize() > MAX_PAGE_SIZE) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose a page size of 100 or less");
-        }
-        for (Sort.Order order : pageable.getSort()) {
-            if (!SORT_FIELDS.contains(order.getProperty())) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Sort by email, displayName or createdAt");
-            }
-        }
-        return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
-                pageable.getSort().and(Sort.by("id")));
     }
 }

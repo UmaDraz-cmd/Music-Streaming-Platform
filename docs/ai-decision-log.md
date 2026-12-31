@@ -72,3 +72,33 @@ AI wrote all the code and tests in this section. Except where it says otherwise,
 
 - **AI chose:** 20 users per page, 100 at most, sorted only by email, name or sign-up date. AI also added two small shared classes in `common`, `PageResponse` and `ApiError`.
 - **Why:** the module guide says lists must be paged and errors must have one common shape.
+
+## Payment reports (Member 4)
+
+AI wrote all the code and tests in this section. The details are AI's choices, and Member 4 can still change them.
+
+### 31 December 2026: sample payments until the billing module is ready
+
+- **AI chose:** two interfaces. `PaymentRecords` reads payments, and `BillingActions` asks billing for a refund. One class of made-up payments, `SamplePayments`, answers both for now. No `Payment` table was created.
+- **Why:** Member 3 owns payments. Reading a report and moving money are different jobs, so they are kept apart.
+
+### 31 December 2026: payment statuses
+
+- **AI chose:** `PENDING`, `SUCCEEDED`, `FAILED` and `REFUNDED`. The module guide does not name them, so the team still has to agree.
+- **Why:** these are the fewest names that cover the payment list, the revenue and refunds.
+
+### 31 December 2026: how a refund affects revenue
+
+- **AI chose:** a refund is subtracted in the month the money goes back, not the month of the payment. This needs one extra field from Member 3, `refundedAt`.
+- **Why:** the numbers of a finished month never change afterwards. It follows the rule already agreed for the dashboard: successful payments minus refunds, in Pakistan time.
+- **Also changed:** the dashboard's revenue number now comes from the same sample payments, so both pages show the same amount.
+
+### 31 December 2026: refund rules
+
+- **AI chose:**
+  - Only a successful payment can be refunded, always in full, and only once.
+  - Billing checks and changes the status in one step, so two admins clicking together cannot refund twice.
+  - The audit record is written before the money moves, in one transaction. If billing refuses or fails, the record is undone.
+  - A refund does not cancel the subscription.
+- **Why:** money must not be given back twice, and every refund needs a name and a time next to it.
+- **We decided:** Member 4 confirmed full refunds only. Partial refunds are not needed.
