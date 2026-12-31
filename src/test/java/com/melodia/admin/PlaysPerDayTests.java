@@ -16,7 +16,7 @@ import com.melodia.common.config.TimeConfig;
 
 @WebMvcTest(DashboardController.class)
 @Import({ SecurityConfig.class, TimeConfig.class, DashboardService.class, SampleDashboardStats.class,
-        SamplePayments.class })
+        SamplePayments.class, SampleSubscriptions.class })
 @WithMockUser(roles = "ADMIN")
 class PlaysPerDayTests {
 

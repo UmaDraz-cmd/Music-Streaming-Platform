@@ -16,7 +16,7 @@ import com.melodia.common.config.TimeConfig;
 
 @WebMvcTest(DashboardController.class)
 @Import({ SecurityConfig.class, TimeConfig.class, DashboardService.class, SampleDashboardStats.class,
-        SamplePayments.class })
+        SamplePayments.class, SampleSubscriptions.class })
 class AdminAccessTests {
 
     private static final String SUMMARY = "/admin/api/stats/summary";
@@ -40,6 +40,7 @@ class AdminAccessTests {
     void adminSeesTheSummary() throws Exception {
         mvc.perform(get(SUMMARY).with(user("boss").roles("ADMIN")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalUsers").isNumber());
+                .andExpect(jsonPath("$.totalUsers").isNumber())
+                .andExpect(jsonPath("$.activeSubscribers").value(16));
     }
 }

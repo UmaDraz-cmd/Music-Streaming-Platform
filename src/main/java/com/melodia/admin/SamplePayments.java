@@ -29,7 +29,7 @@ import com.melodia.admin.dto.PaymentView;
 @Component
 public class SamplePayments implements PaymentRecords, BillingActions {
 
-    private static final int COUNT = 60;
+    static final int COUNT = 60;
 
     private final Map<Long, PaymentView> payments = new ConcurrentHashMap<>();
     private final Clock clock;
@@ -38,12 +38,12 @@ public class SamplePayments implements PaymentRecords, BillingActions {
         this.clock = clock;
         Instant now = clock.instant();
         for (int i = 1; i <= COUNT; i++) {
-            Instant createdAt = now.minus((COUNT - i) * 36L, ChronoUnit.HOURS);
+            Instant createdAt = sampleDate(i, now);
             PaymentStatus status = sampleStatus(i);
             Instant refundedAt = status == PaymentStatus.REFUNDED ? createdAt.plus(2, ChronoUnit.DAYS) : null;
             int userId = (i - 1) % SampleUserDirectory.COUNT + 1;
             payments.put((long) i, new PaymentView(i, userId, SampleUserDirectory.emailOf(userId), userId,
-                    i % 4 == 0 ? 149900 : 99900, status, "sample_pay_" + i, createdAt, refundedAt));
+                    isFamily(i) ? 149900 : 99900, status, "sample_pay_" + i, createdAt, refundedAt));
         }
     }
 
@@ -94,7 +94,15 @@ public class SamplePayments implements PaymentRecords, BillingActions {
         return refunded.get();
     }
 
-    private static PaymentStatus sampleStatus(int i) {
+    static Instant sampleDate(int i, Instant now) {
+        return now.minus((COUNT - i) * 36L, ChronoUnit.HOURS);
+    }
+
+    static boolean isFamily(int i) {
+        return i % 4 == 0;
+    }
+
+    static PaymentStatus sampleStatus(int i) {
         if (i == COUNT - 1) {
             return PaymentStatus.PENDING;
         }
