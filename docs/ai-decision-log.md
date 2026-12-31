@@ -58,8 +58,9 @@ AI wrote all the code and tests in this section. Except where it says otherwise,
 
 - **AI chose:**
   - Admins cannot change or delete their own account here.
-  - Only a suspended user can be deleted. The delete is permanent. Member 4 has been asked to confirm this and has not decided yet.
+  - Only a suspended user can be deleted. The delete is permanent.
   - A refused action returns 409 with the reason.
+- **We decided:** Member 4 confirmed that a delete is permanent, and only allowed after the user is suspended.
 - **Why:** an admin cannot lock themselves out by mistake, and a delete always takes two steps.
 
 ### 31 December 2026: the audit log
