@@ -1,6 +1,7 @@
 package com.melodia.admin;
 
 import java.time.Clock;
+import java.util.function.Consumer;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -32,6 +33,11 @@ public class UserManagementService {
 
     public Page<UserView> findUsers(UserFilter filter, Pageable pageable) {
         return users.find(filter, pageable);
+    }
+
+    /** Uses the same filters as the list, so the file holds the same users. */
+    public void exportUsers(UserFilter filter, Consumer<UserView> action) {
+        users.forEach(filter, action);
     }
 
     public UserView getUser(long id) {

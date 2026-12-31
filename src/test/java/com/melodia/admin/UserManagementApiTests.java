@@ -1,12 +1,16 @@
 package com.melodia.admin;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsInRelativeOrder;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -45,7 +49,7 @@ class UserManagementApiTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(20))
                 .andExpect(jsonPath("$.page").value(0))
-                .andExpect(jsonPath("$.items[*].id", containsInRelativeOrder(40, 39, 25)))
+                .andExpect(jsonPath("$.items[*].id", containsInRelativeOrder(46, 45, 27)))
                 .andExpect(jsonPath("$.items[0].passwordHash").doesNotExist());
     }
 
@@ -61,6 +65,22 @@ class UserManagementApiTests {
                 .andExpect(jsonPath("$.totalItems").value(2));
         mvc.perform(get(USERS + "?enabled=false&search=40"))
                 .andExpect(jsonPath("$.totalItems").value(1));
+    }
+
+    @Test
+    void exportHoldsEveryMatchingUser() throws Exception {
+        String csv = mvc.perform(get(USERS + "/export"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("text/csv;charset=UTF-8"))
+                .andExpect(header().string("Content-Disposition", startsWith("attachment; filename=\"users-")))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(csv.lines()).hasSizeGreaterThan(40); // more than one page; another test deletes a user
+        assertThat(csv).startsWith("\uFEFF\"User ID\",\"Email\"").doesNotContainIgnoringCase("password");
+
+        String admins = mvc.perform(get(USERS + "/export?role=ROLE_ADMIN&search=bilal"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(admins.lines()).hasSize(2);
+        assertThat(admins).contains("1,\"bilal.ahmed.1@example.com\",\"Bilal Ahmed 1\",\"ROLE_ADMIN\",\"ACTIVE\",");
     }
 
     @ParameterizedTest
@@ -113,6 +133,7 @@ class UserManagementApiTests {
     void normalUserIsForbiddenEverywhere() throws Exception {
         mvc.perform(get(USERS)).andExpect(status().isForbidden());
         mvc.perform(get(USERS + "/7")).andExpect(status().isForbidden());
+        mvc.perform(get(USERS + "/export")).andExpect(status().isForbidden());
         mvc.perform(change(7, "{\"enabled\":false}").with(csrf())).andExpect(status().isForbidden());
         mvc.perform(delete(USERS + "/10").with(csrf())).andExpect(status().isForbidden());
     }

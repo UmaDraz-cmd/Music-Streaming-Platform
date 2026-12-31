@@ -1,5 +1,6 @@
 package com.melodia.admin;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
@@ -8,6 +9,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -19,38 +22,62 @@ import com.melodia.admin.dto.UserFilter;
 import com.melodia.admin.dto.UserRole;
 import com.melodia.admin.dto.UserView;
 
-/** Made-up users kept in memory until the account module is ready. A restart brings them all back. */
+/**
+ * Made-up users kept in memory until the account module is ready. The first 40 each have a subscription and joined the
+ * day before their first payment. The last 6 are free users who joined in the last six days. A restart brings them all
+ * back.
+ */
 @Component
 public class SampleUserDirectory implements UserDirectory {
 
-    static final int COUNT = 40;
+    static final int SUBSCRIBERS = 40;
+    static final int COUNT = SUBSCRIBERS + 6;
 
     private static final List<String> NAMES = List.of("Ayesha Khan", "Bilal Ahmed", "Sana Malik", "Hamza Ali",
             "Zara Hussain", "Usman Tariq", "Hira Shah", "Omar Farooq");
 
     private final Map<Long, UserView> users = new ConcurrentHashMap<>();
 
-    public SampleUserDirectory() {
-        Instant firstSignup = Instant.parse("2026-11-01T09:00:00Z");
+    public SampleUserDirectory(Clock clock) {
+        Instant now = clock.instant();
         for (int i = 1; i <= COUNT; i++) {
             UserRole role = i <= 2 ? UserRole.ROLE_ADMIN : UserRole.ROLE_USER;
-            users.put((long) i, new UserView(i, emailOf(i), nameOf(i), role, i % 10 != 0,
-                    firstSignup.plus(i, ChronoUnit.DAYS)));
+            Instant joined = i <= SUBSCRIBERS
+                    ? SamplePayments.sampleDate(i, now).minus(1, ChronoUnit.DAYS)
+                    : now.minus(COUNT - i, ChronoUnit.DAYS);
+            users.put((long) i, new UserView(i, emailOf(i), nameOf(i), role, i % 10 != 0, joined));
         }
     }
 
     @Override
     public Page<UserView> find(UserFilter filter, Pageable pageable) {
-        List<UserView> matches = users.values().stream()
+        List<UserView> matches = matching(filter).sorted(comparator(pageable.getSort())).toList();
+        List<UserView> page = matches.stream().skip(pageable.getOffset()).limit(pageable.getPageSize()).toList();
+        return new PageImpl<>(page, pageable, matches.size());
+    }
+
+    @Override
+    public void forEach(UserFilter filter, Consumer<UserView> action) {
+        matching(filter).sorted(comparator(Sort.by("createdAt", "id"))).forEach(action);
+    }
+
+    @Override
+    public long count() {
+        return users.size();
+    }
+
+    @Override
+    public long countCreatedSince(Instant start) {
+        return users.values().stream().filter(user -> !user.createdAt().isBefore(start)).count();
+    }
+
+    private Stream<UserView> matching(UserFilter filter) {
+        return users.values().stream()
                 .filter(user -> filter.search() == null
                         || contains(user.email(), filter.search())
                         || contains(user.displayName(), filter.search()))
                 .filter(user -> filter.role() == null || user.role() == filter.role())
-                .filter(user -> filter.enabled() == null || user.enabled() == filter.enabled())
-                .sorted(comparator(pageable.getSort()))
-                .toList();
-        List<UserView> page = matches.stream().skip(pageable.getOffset()).limit(pageable.getPageSize()).toList();
-        return new PageImpl<>(page, pageable, matches.size());
+                .filter(user -> filter.enabled() == null || user.enabled() == filter.enabled());
     }
 
     @Override

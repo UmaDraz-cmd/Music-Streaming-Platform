@@ -1,6 +1,9 @@
 package com.melodia.admin;
 
+import java.io.IOException;
 import java.security.Principal;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.data.domain.Pageable;
@@ -24,6 +27,8 @@ import com.melodia.admin.dto.UserRole;
 import com.melodia.admin.dto.UserView;
 import com.melodia.common.dto.PageResponse;
 
+import jakarta.servlet.http.HttpServletResponse;
+
 @RestController
 @RequestMapping("/admin/api/users")
 public class UserManagementController {
@@ -31,9 +36,11 @@ public class UserManagementController {
     private static final List<String> SORT_FIELDS = List.of("email", "displayName", "createdAt");
 
     private final UserManagementService service;
+    private final Clock clock;
 
-    public UserManagementController(UserManagementService service) {
+    public UserManagementController(UserManagementService service, Clock clock) {
         this.service = service;
+        this.clock = clock;
     }
 
     @GetMapping
@@ -42,9 +49,22 @@ public class UserManagementController {
             @RequestParam(required = false) UserRole role,
             @RequestParam(required = false) Boolean enabled,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        String text = search == null || search.isBlank() ? null : search.strip();
-        return PageResponse.from(service.findUsers(new UserFilter(text, role, enabled),
+        return PageResponse.from(service.findUsers(new UserFilter(ListRequests.searchText(search), role, enabled),
                 ListRequests.checked(pageable, SORT_FIELDS)));
+    }
+
+    /** Takes the same filters as the list, but has no pages: the file holds every match. */
+    @GetMapping("/export")
+    public void exportUsers(
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) UserRole role,
+            @RequestParam(required = false) Boolean enabled,
+            HttpServletResponse response) throws IOException {
+        CsvWriter csv = CsvWriter.download(response, "users-" + LocalDate.now(clock) + ".csv");
+        csv.row("User ID", "Email", "Name", "Role", "Status", "Joined at (Pakistan time)");
+        service.exportUsers(new UserFilter(ListRequests.searchText(search), role, enabled), user -> csv.row(
+                user.id(), user.email(), user.displayName(), user.role(), user.enabled() ? "ACTIVE" : "SUSPENDED",
+                CsvWriter.time(user.createdAt(), clock.getZone())));
     }
 
     @GetMapping("/{id}")

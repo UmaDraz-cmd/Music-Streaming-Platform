@@ -16,7 +16,7 @@ import com.melodia.common.config.TimeConfig;
 
 @WebMvcTest(DashboardController.class)
 @Import({ SecurityConfig.class, TimeConfig.class, DashboardService.class, SampleDashboardStats.class,
-        SamplePayments.class, SampleSubscriptions.class })
+        SampleUserDirectory.class, SamplePayments.class, SampleSubscriptions.class })
 class AdminAccessTests {
 
     private static final String SUMMARY = "/admin/api/stats/summary";
@@ -42,5 +42,11 @@ class AdminAccessTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalUsers").isNumber())
                 .andExpect(jsonPath("$.activeSubscribers").value(16));
+    }
+
+    @Test
+    void libraryAdminAddressesAreAlsoForAdminsOnly() throws Exception {
+        mvc.perform(get("/api/admin/albums").with(user("listener").roles("USER"))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/albums").with(user("boss").roles("ADMIN"))).andExpect(status().isNotFound());
     }
 }

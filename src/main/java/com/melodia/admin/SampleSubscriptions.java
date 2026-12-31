@@ -26,7 +26,7 @@ import com.melodia.admin.dto.SubscriptionStatus;
 import com.melodia.admin.dto.SubscriptionView;
 
 /**
- * Made-up monthly subscriptions kept in memory until the billing module is ready: one for each sample user. They
+ * Made-up monthly subscriptions kept in memory until the billing module is ready: one for each paying sample user. They
  * follow the sample payments, so the pages agree when the app starts. A restart brings them all back.
  */
 @Component
@@ -39,9 +39,9 @@ public class SampleSubscriptions implements SubscriptionRecords, SubscriptionAct
 
     public SampleSubscriptions(Clock clock) {
         Instant now = clock.instant();
-        for (int id = 1; id <= SampleUserDirectory.COUNT; id++) {
+        for (int id = 1; id <= SampleUserDirectory.SUBSCRIBERS; id++) {
             // The first 20 users have paid twice, because there are 60 payments for 40 users.
-            int secondPayment = id + SampleUserDirectory.COUNT;
+            int secondPayment = id + SampleUserDirectory.SUBSCRIBERS;
             int lastPayment = secondPayment <= SamplePayments.COUNT ? secondPayment : id;
             PaymentStatus paid = SamplePayments.sampleStatus(lastPayment);
             Instant paidAt = SamplePayments.sampleDate(lastPayment, now);

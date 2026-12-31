@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 import com.melodia.admin.dto.DailyPlays;
 import com.melodia.admin.dto.DashboardSummary;
+import com.melodia.admin.dto.TopTrack;
 
 @Service
 public class DashboardService {
@@ -44,5 +45,9 @@ public class DashboardService {
         return from.datesUntil(to.plusDays(1))
                 .map(day -> new DailyPlays(day, playsByDay.getOrDefault(day, 0L)))
                 .toList();
+    }
+
+    public List<TopTrack> getTopTracks(LocalDate from, LocalDate to, int limit) {
+        return stats.findTopTracks(from, to, limit);
     }
 }
