@@ -15,7 +15,8 @@ import com.melodia.common.config.SecurityConfig;
 import com.melodia.common.config.TimeConfig;
 
 @WebMvcTest(DashboardController.class)
-@Import({ SecurityConfig.class, TimeConfig.class, DashboardService.class, SampleDashboardStats.class })
+@Import({ SecurityConfig.class, TimeConfig.class, DashboardService.class, SampleDashboardStats.class,
+        SamplePayments.class })
 class AdminAccessTests {
 
     private static final String SUMMARY = "/admin/api/stats/summary";

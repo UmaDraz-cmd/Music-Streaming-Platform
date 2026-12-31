@@ -11,6 +11,12 @@ import com.melodia.admin.dto.DailyPlays;
 @Component
 public class SampleDashboardStats implements DashboardStats {
 
+    private final PaymentRecords payments;
+
+    public SampleDashboardStats(PaymentRecords payments) {
+        this.payments = payments;
+    }
+
     @Override
     public long countUsers() {
         return 1250;
@@ -18,7 +24,7 @@ public class SampleDashboardStats implements DashboardStats {
 
     @Override
     public long sumRevenueCentsSince(Instant start) {
-        return 499000;
+        return payments.sumReceivedCents(start, Instant.MAX) - payments.sumRefundedCents(start, Instant.MAX);
     }
     @Override
      public long countActiveSubscribers(){

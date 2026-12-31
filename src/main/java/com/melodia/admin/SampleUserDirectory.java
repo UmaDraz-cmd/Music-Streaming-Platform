@@ -23,6 +23,8 @@ import com.melodia.admin.dto.UserView;
 @Component
 public class SampleUserDirectory implements UserDirectory {
 
+    static final int COUNT = 40;
+
     private static final List<String> NAMES = List.of("Ayesha Khan", "Bilal Ahmed", "Sana Malik", "Hamza Ali",
             "Zara Hussain", "Usman Tariq", "Hira Shah", "Omar Farooq");
 
@@ -30,11 +32,9 @@ public class SampleUserDirectory implements UserDirectory {
 
     public SampleUserDirectory() {
         Instant firstSignup = Instant.parse("2026-11-01T09:00:00Z");
-        for (int i = 1; i <= 40; i++) {
-            String name = NAMES.get(i % NAMES.size()) + " " + i;
-            String email = name.toLowerCase(Locale.ROOT).replace(' ', '.') + "@example.com";
+        for (int i = 1; i <= COUNT; i++) {
             UserRole role = i <= 2 ? UserRole.ROLE_ADMIN : UserRole.ROLE_USER;
-            users.put((long) i, new UserView(i, email, name, role, i % 10 != 0,
+            users.put((long) i, new UserView(i, emailOf(i), nameOf(i), role, i % 10 != 0,
                     firstSignup.plus(i, ChronoUnit.DAYS)));
         }
     }
@@ -73,6 +73,15 @@ public class SampleUserDirectory implements UserDirectory {
     @Override
     public void delete(long id) {
         users.remove(id);
+    }
+
+    /** The sample payments use the same emails, so both pages show the same people. */
+    static String emailOf(int id) {
+        return nameOf(id).toLowerCase(Locale.ROOT).replace(' ', '.') + "@example.com";
+    }
+
+    private static String nameOf(int id) {
+        return NAMES.get(id % NAMES.size()) + " " + id;
     }
 
     private static boolean contains(String text, String search) {
