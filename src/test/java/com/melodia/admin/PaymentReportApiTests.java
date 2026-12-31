@@ -1,11 +1,15 @@
 package com.melodia.admin;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsInRelativeOrder;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -68,12 +72,27 @@ class PaymentReportApiTests {
 
     @ParameterizedTest
     @ValueSource(strings = { "?size=101", "?sort=providerRef", "?status=PAID", "?from=2026-12-07&to=2026-12-01",
-            "?from=yesterday", "/revenue?months=0", "/revenue?months=13" })
+            "?from=yesterday", "?to=2101-01-01", "/export?status=PAID", "/export?from=2026-12-07&to=2026-12-01", "/revenue?months=0", "/revenue?months=13" })
     void badRequestsAreRefused(String query) throws Exception {
         mvc.perform(get(PAYMENTS + query))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.message").isNotEmpty());
+    }
+
+    @Test
+    void exportHoldsEveryMatchingPayment() throws Exception {
+        String csv = mvc.perform(get(PAYMENTS + "/export"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("text/csv;charset=UTF-8"))
+                .andExpect(header().string("Content-Disposition", startsWith("attachment; filename=\"payments-")))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(csv.lines()).hasSize(61);
+        assertThat(csv).startsWith("\uFEFF\"Payment ID\",\"User ID\"");
+
+        String failed = mvc.perform(get(PAYMENTS + "/export?status=FAILED"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(failed.lines().skip(1)).hasSize(6).allMatch(line -> line.contains(",\"FAILED\","));
     }
 
     @Test
@@ -114,6 +133,7 @@ class PaymentReportApiTests {
     void normalUserIsForbiddenEverywhere() throws Exception {
         mvc.perform(get(PAYMENTS)).andExpect(status().isForbidden());
         mvc.perform(get(PAYMENTS + "/revenue")).andExpect(status().isForbidden());
+        mvc.perform(get(PAYMENTS + "/export")).andExpect(status().isForbidden());
         mvc.perform(post(PAYMENTS + "/23/refund").with(csrf())).andExpect(status().isForbidden());
     }
 

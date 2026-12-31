@@ -126,3 +126,33 @@ AI wrote all the code and tests in this section. The details are AI's choices, a
   - No money is given back. A refund is a separate action.
   - The cancellation and its audit record are in one transaction.
 - **Why:** the module guide says a subscription is cancelled at the end of its period, and that the admin module must call billing instead of changing its tables.
+
+## Completing the admin backend (Member 4)
+
+AI wrote all the code and tests in this section. Except where it says otherwise, the details are AI's choices, and Member 4 can still change them.
+
+### 1 January 2027: backend first, frontend last
+
+- **We decided:** Member 4 wants the backend completed and checked now. The admin pages come last, after seeing how the other members build theirs.
+- **Why:** all pages should look like one app.
+
+### 1 January 2027: CSV export of payments and users
+
+- **AI chose:**
+  - The file uses the same filters as the list and holds every match, oldest first. Times are in Pakistan time and money is in cents.
+  - Rows are written one by one, so a large file does not fill the memory.
+  - Text that starts like a formula gets an apostrophe in front.
+- **Why:** the module guide asks for both exports. Users choose their own names, and Excel could run a name such as `=1+1` as a formula on the admin's computer.
+
+### 1 January 2027: most-played tracks
+
+- **AI chose:** a list of 10 tracks, 50 at most, for up to one year, with sample tracks for now.
+- **Why:** the module guide lists top tracks as one of the admin reports.
+
+### 1 January 2027: problems found in the final check
+
+- **AI found and fixed:**
+  - The dashboard showed 1250 users while the user list had 40. Both now count the same sample users.
+  - Some sample users had paid before they joined. Their dates now make sense.
+  - A date very far in the future caused a server error. Dates outside 2000 to 2100 now get a clear 400 answer.
+  - The module guide puts Member 1's admin addresses under `/api/admin/`, which our rule did not cover. The rule in `SecurityConfig` now covers them too.

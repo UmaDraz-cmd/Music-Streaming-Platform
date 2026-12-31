@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
 import org.springframework.data.domain.Page;
@@ -39,9 +40,13 @@ public class PaymentReportService {
     /** Both dates are included. Any filter may be null. */
     public Page<PaymentView> findPayments(String search, PaymentStatus status, LocalDate from, LocalDate to,
             Pageable pageable) {
-        Instant start = from == null ? null : startOf(from);
-        Instant end = to == null ? null : startOf(to.plusDays(1));
-        return payments.find(new PaymentFilter(search, status, start, end), pageable);
+        return payments.find(filterOf(search, status, from, to), pageable);
+    }
+
+    /** Uses the same filters as the list, so the file holds the same payments. */
+    public void exportPayments(String search, PaymentStatus status, LocalDate from, LocalDate to,
+            Consumer<PaymentView> action) {
+        payments.forEach(filterOf(search, status, from, to), action);
     }
 
     /** The last months, oldest first, ending with the current one. */
@@ -71,6 +76,12 @@ public class PaymentReportService {
             throw alreadyRefunded();
         }
         return getPayment(id);
+    }
+
+    private PaymentFilter filterOf(String search, PaymentStatus status, LocalDate from, LocalDate to) {
+        Instant start = from == null ? null : startOf(from);
+        Instant end = to == null ? null : startOf(to.plusDays(1));
+        return new PaymentFilter(search, status, start, end);
     }
 
     private MonthlyRevenue revenueOf(YearMonth month) {

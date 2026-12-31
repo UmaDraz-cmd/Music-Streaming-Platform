@@ -65,7 +65,8 @@ class SubscriptionReportServiceTests {
 
     @Test
     void activeNumbersAgreeWithTheDashboard() {
-        DashboardStats dashboard = new SampleDashboardStats(new SamplePayments(clock), subscriptions);
+        DashboardStats dashboard = new SampleDashboardStats(new SampleUserDirectory(clock),
+                new SamplePayments(clock), subscriptions);
         service.cancel(ACTIVE, ADMIN);
 
         long active = service.getPlanSummaries().stream()

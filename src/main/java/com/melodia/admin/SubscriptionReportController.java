@@ -37,8 +37,8 @@ public class SubscriptionReportController {
             @RequestParam(required = false) SubscriptionStatus status,
             @RequestParam(required = false) Long planId,
             @PageableDefault(size = 20, sort = "startedAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        String text = search == null || search.isBlank() ? null : search.strip();
-        return PageResponse.from(service.findSubscriptions(new SubscriptionFilter(text, status, planId),
+        return PageResponse.from(service.findSubscriptions(
+                new SubscriptionFilter(ListRequests.searchText(search), status, planId),
                 ListRequests.checked(pageable, SORT_FIELDS)));
     }
 

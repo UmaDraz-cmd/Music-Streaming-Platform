@@ -2,6 +2,7 @@ package com.melodia.admin;
 
 import java.time.Instant;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -14,6 +15,12 @@ public interface PaymentRecords {
 
     /** Search looks in the user's email and the provider reference, ignoring upper and lower case. */
     Page<PaymentView> find(PaymentFilter filter, Pageable pageable);
+
+    /**
+     * Gives every matching payment to the action, one at a time, oldest first. For exports: it must read the rows from
+     * the database in small groups and never load them all.
+     */
+    void forEach(PaymentFilter filter, Consumer<PaymentView> action);
 
     Optional<PaymentView> findById(long id);
 

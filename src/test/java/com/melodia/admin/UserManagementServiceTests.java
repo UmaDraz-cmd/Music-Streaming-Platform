@@ -24,10 +24,10 @@ class UserManagementServiceTests {
     private static final long SUSPENDED_USER = 10;
 
     private final Instant now = Instant.parse("2026-12-31T17:00:00Z");
-    private final UserDirectory users = new SampleUserDirectory();
+    private final Clock clock = Clock.fixed(now, ZoneId.of("Asia/Karachi"));
+    private final UserDirectory users = new SampleUserDirectory(clock);
     private final AuditLogRepository auditLog = mock(AuditLogRepository.class);
-    private final UserManagementService service = new UserManagementService(users, auditLog,
-            Clock.fixed(now, ZoneId.of("Asia/Karachi")));
+    private final UserManagementService service = new UserManagementService(users, auditLog, clock);
 
     @Test
     void suspendingAUserIsRecorded() {

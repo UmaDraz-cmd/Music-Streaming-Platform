@@ -10,7 +10,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -41,7 +43,7 @@ public class SamplePayments implements PaymentRecords, BillingActions {
             Instant createdAt = sampleDate(i, now);
             PaymentStatus status = sampleStatus(i);
             Instant refundedAt = status == PaymentStatus.REFUNDED ? createdAt.plus(2, ChronoUnit.DAYS) : null;
-            int userId = (i - 1) % SampleUserDirectory.COUNT + 1;
+            int userId = (i - 1) % SampleUserDirectory.SUBSCRIBERS + 1;
             payments.put((long) i, new PaymentView(i, userId, SampleUserDirectory.emailOf(userId), userId,
                     isFamily(i) ? 149900 : 99900, status, "sample_pay_" + i, createdAt, refundedAt));
         }
@@ -49,17 +51,24 @@ public class SamplePayments implements PaymentRecords, BillingActions {
 
     @Override
     public Page<PaymentView> find(PaymentFilter filter, Pageable pageable) {
-        List<PaymentView> matches = payments.values().stream()
+        List<PaymentView> matches = matching(filter).sorted(comparator(pageable.getSort())).toList();
+        List<PaymentView> page = matches.stream().skip(pageable.getOffset()).limit(pageable.getPageSize()).toList();
+        return new PageImpl<>(page, pageable, matches.size());
+    }
+
+    @Override
+    public void forEach(PaymentFilter filter, Consumer<PaymentView> action) {
+        matching(filter).sorted(comparator(Sort.by("createdAt", "id"))).forEach(action);
+    }
+
+    private Stream<PaymentView> matching(PaymentFilter filter) {
+        return payments.values().stream()
                 .filter(payment -> filter.search() == null
                         || contains(payment.userEmail(), filter.search())
                         || contains(payment.providerRef(), filter.search()))
                 .filter(payment -> filter.status() == null || payment.status() == filter.status())
                 .filter(payment -> filter.start() == null || !payment.createdAt().isBefore(filter.start()))
-                .filter(payment -> filter.end() == null || payment.createdAt().isBefore(filter.end()))
-                .sorted(comparator(pageable.getSort()))
-                .toList();
-        List<PaymentView> page = matches.stream().skip(pageable.getOffset()).limit(pageable.getPageSize()).toList();
-        return new PageImpl<>(page, pageable, matches.size());
+                .filter(payment -> filter.end() == null || payment.createdAt().isBefore(filter.end()));
     }
 
     @Override

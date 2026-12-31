@@ -1,6 +1,8 @@
 package com.melodia.admin;
 
+import java.io.IOException;
 import java.security.Principal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -21,6 +23,8 @@ import com.melodia.admin.dto.PaymentStatus;
 import com.melodia.admin.dto.PaymentView;
 import com.melodia.common.dto.PageResponse;
 
+import jakarta.servlet.http.HttpServletResponse;
+
 @RestController
 @RequestMapping("/admin/api/payments")
 public class PaymentReportController {
@@ -29,9 +33,11 @@ public class PaymentReportController {
     private static final int MAX_MONTHS = 12;
 
     private final PaymentReportService service;
+    private final Clock clock;
 
-    public PaymentReportController(PaymentReportService service) {
+    public PaymentReportController(PaymentReportService service, Clock clock) {
         this.service = service;
+        this.clock = clock;
     }
 
     @GetMapping
@@ -41,12 +47,27 @@ public class PaymentReportController {
             @RequestParam(required = false) LocalDate from,
             @RequestParam(required = false) LocalDate to,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        if (from != null && to != null && from.isAfter(to)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The from date must not be after the to date");
-        }
-        String text = search == null || search.isBlank() ? null : search.strip();
-        return PageResponse.from(
-                service.findPayments(text, status, from, to, ListRequests.checked(pageable, SORT_FIELDS)));
+        ListRequests.checkDates(from, to);
+        return PageResponse.from(service.findPayments(ListRequests.searchText(search), status, from, to,
+                ListRequests.checked(pageable, SORT_FIELDS)));
+    }
+
+    /** Takes the same filters as the list, but has no pages: the file holds every match. */
+    @GetMapping("/export")
+    public void exportPayments(
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) PaymentStatus status,
+            @RequestParam(required = false) LocalDate from,
+            @RequestParam(required = false) LocalDate to,
+            HttpServletResponse response) throws IOException {
+        ListRequests.checkDates(from, to);
+        CsvWriter csv = CsvWriter.download(response, "payments-" + LocalDate.now(clock) + ".csv");
+        csv.row("Payment ID", "User ID", "User email", "Subscription ID", "Amount (cents)", "Status",
+                "Provider reference", "Created at (Pakistan time)", "Refunded at (Pakistan time)");
+        service.exportPayments(ListRequests.searchText(search), status, from, to, payment -> csv.row(payment.id(),
+                payment.userId(), payment.userEmail(), payment.subscriptionId(), payment.amountCents(),
+                payment.status(), payment.providerRef(), CsvWriter.time(payment.createdAt(), clock.getZone()),
+                CsvWriter.time(payment.refundedAt(), clock.getZone())));
     }
 
     @GetMapping("/revenue")
