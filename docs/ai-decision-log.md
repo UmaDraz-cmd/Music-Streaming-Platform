@@ -101,4 +101,4 @@ AI wrote all the code and tests in this section. The details are AI's choices, a
   - The audit record is written before the money moves, in one transaction. If billing refuses or fails, the record is undone.
   - A refund does not cancel the subscription.
 - **Why:** money must not be given back twice, and every refund needs a name and a time next to it.
-- **Still open:** Member 4 has not yet confirmed full refunds only.
+- **We decided:** Member 4 confirmed full refunds only. Partial refunds are not needed.
